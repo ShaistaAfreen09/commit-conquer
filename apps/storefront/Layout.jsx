@@ -1,67 +1,15 @@
-// apps/storefront/Layout.jsx
-// Wraps all storefront pages with:
-//   - CartProvider (global cart state)
-//   - Header with nav + cart icon
-//   - Footer
-//   - <Outlet /> for child routes (React Router)
-//
-// Exports:
-//   useCartState()    → { items, count, total, isOpen }
-//   useCartDispatch() → dispatch({ type, payload })
 
-import { createContext, useContext, useReducer } from "react";
+
+import { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { Outlet, Link, NavLink, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-// ─── Cart Context & Reducer ────────────────────────────────────────────────────
 
 const CartStateCtx    = createContext(null);
 const CartDispatchCtx = createContext(null);
 
-function cartReducer(state, action) {
-  switch (action.type) {
-    case "ADD_ITEM": {
-      const key = (i) => `${i.id}__${i.variantId ?? "default"}`;
-      const exists = state.items.find((i) => key(i) === key(action.payload));
-      if (exists) {
-        return {
-          ...state,
-          items: state.items.map((i) =>
-            key(i) === key(action.payload)
-              ? { ...i, quantity: i.quantity + (action.payload.quantity ?? 1) }
-              : i
-          ),
-        };
-      }
-      return {
-        ...state,
-        items: [...state.items, { ...action.payload, quantity: action.payload.quantity ?? 1 }],
-      };
-    }
-    case "REMOVE_ITEM": {
-      const key = `${action.payload.id}__${action.payload.variantId ?? "default"}`;
-      return { ...state, items: state.items.filter((i) => `${i.id}__${i.variantId ?? "default"}` !== key) };
-    }
-    case "UPDATE_QTY": {
-      const key = `${action.payload.id}__${action.payload.variantId ?? "default"}`;
-      if (action.payload.quantity <= 0)
-        return { ...state, items: state.items.filter((i) => `${i.id}__${i.variantId ?? "default"}` !== key) };
-      return {
-        ...state,
-        items: state.items.map((i) =>
-          `${i.id}__${i.variantId ?? "default"}` === key ? { ...i, quantity: action.payload.quantity } : i
-        ),
-      };
-    }
-    case "CLEAR":
-      return { ...state, items: [] };
-    case "TOGGLE_CART":
-      return { ...state, isOpen: action.payload ?? !state.isOpen };
-    default:
-      return state;
-  }
-}
-
-function CartProvider({ children }) {
+const API = "http://localhost:4000/api/store";
+export function CartProvider({ children }) {
   const [state, dispatch] = useReducer(cartReducer, {
     items: [],
     isOpen: false,
@@ -77,20 +25,21 @@ function CartProvider({ children }) {
   );
 
   const derived = {
-  ...state,
-  items: validItems,
+    ...state,
+    items: validItems,
 
-  count: validItems.reduce(
-    (sum, i) => sum + Number(i.quantity || 0),
-    0
-  ),
+    count: validItems.reduce(
+      (sum, i) => sum + Number(i.quantity || 0),
+      0
+    ),
 
-  total: validItems.reduce(
-    (sum, i) =>
-      sum + Number(i.price || 0) * Number(i.quantity || 0),
-    0
-  ),
-};
+    total: validItems.reduce(
+      (sum, i) =>
+        sum + Number(i.price || 0) * Number(i.quantity || 0),
+      0
+    ),
+  };
+
   return (
     <CartStateCtx.Provider value={derived}>
       <CartDispatchCtx.Provider value={dispatch}>
@@ -100,10 +49,11 @@ function CartProvider({ children }) {
   );
 }
 
+
 export function useCartState()    { return useContext(CartStateCtx); }
 export function useCartDispatch() { return useContext(CartDispatchCtx); }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
+
 
 function Header() {
   const cart     = useCartState();
@@ -151,7 +101,7 @@ function Header() {
   );
 }
 
-// ─── Footer ───────────────────────────────────────────────────────────────────
+
 
 function Footer() {
   return (
@@ -168,23 +118,21 @@ function Footer() {
   );
 }
 
-// ─── Root Layout ──────────────────────────────────────────────────────────────
+
 
 export default function Layout() {
   return (
-    <CartProvider>
-      <div style={s.root}>
-        <Header />
-        <main style={s.main}>
-          <Outlet />   {/* React Router renders child page here */}
-        </main>
-        <Footer />
-      </div>
-    </CartProvider>
+    <div style={s.root}>
+      <Header />
+      <main style={s.main}>
+        <Outlet />   {/* React Router renders child page here */}
+      </main>
+      <Footer />
+    </div>
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+
 
 const s = {
   root:    { minHeight: "100vh", display: "flex", flexDirection: "column", background: "#0c0c0e", color: "#e8e8f0" },

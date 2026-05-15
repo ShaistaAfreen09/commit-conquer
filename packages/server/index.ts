@@ -36,7 +36,9 @@ import express, {
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import rateLimit from "express-rate-limit";
 import "dotenv/config";
+
 
 // ── Module Services (all already exist in your repo) ──────────────────────────
 import { ProductService, ServiceError } from "../modules/products/product.service.ts";
@@ -65,6 +67,18 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "2mb" }));
 app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 3,
+  message: {
+    error: {
+      code: "TOO_MANY_REQUESTS",
+      message: "Too many password reset requests. Please try again later.",
+    },
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 // ─── Auth middleware ───────────────────────────────────────────────────────────
 // Reads Bearer token from Authorization header and attaches customer to req.
@@ -263,7 +277,7 @@ store.patch("/auth/me", authenticate, async (req, res) => {
 
 // POST /api/store/auth/reset-password/request
 // Body: { email }
-store.post("/auth/reset-password/request", async (req, res) => {
+store.post("/auth/reset-password/request", passwordResetLimiter, async (req, res) => {
   try {
     const result = await AuthService.requestPasswordReset(req.body.email);
     res.json(result);

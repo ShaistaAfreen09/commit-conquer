@@ -396,8 +396,7 @@ function _getJwtSecret(): string {
   return secret || "development-only-secret";
 }
 function _issueToken(customerId: string): string {
-  const jwtSecret = _getJwtSecret();
-  void jwtSecret;
+  _getJwtSecret();
 
   // In production use...
   // In production use: jsonwebtoken.sign({ sub: customerId }, JWT_SECRET, { expiresIn: "7d" })

@@ -66,7 +66,12 @@ function CartProvider({ children }) {
   const derived = {
     ...state,
     count: state.items.reduce((n, i) => n + i.quantity, 0),
-    total: state.items.reduce((s, i) => s + i.price * i.quantity, 0),
+    total: state.items.reduce(
+  (s, i) =>
+    s +
+    (Number(i.price || 0) * Number(i.quantity || 0)),
+  0
+),
   };
   return (
     <CartStateCtx.Provider value={derived}>

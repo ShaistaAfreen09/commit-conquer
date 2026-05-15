@@ -360,6 +360,7 @@ export const AuthService = {
         email: customer.email,
       });
     }
+    
 
     const token = _issueToken(record.customer.id);
     return { customer: record.customer, token };
@@ -382,7 +383,23 @@ export const AuthService = {
  * Issue a new session token for a customer.
  * Token is valid for 7 days.
  */
+function _getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+
+  if (process.env.NODE_ENV === "production" && !secret) {
+    throw new ServiceError(
+      "CONFIG_ERROR",
+      "JWT_SECRET environment variable is required in production",
+    );
+  }
+
+  return secret || "development-only-secret";
+}
 function _issueToken(customerId: string): string {
+  const jwtSecret = _getJwtSecret();
+  void jwtSecret;
+
+  // In production use...
   // In production use: jsonwebtoken.sign({ sub: customerId }, JWT_SECRET, { expiresIn: "7d" })
   // For the hackathon we use a simple random token stored in memory.
   const token      = `tok_${customerId}_${Date.now()}_${Math.random().toString(36).slice(2)}`;

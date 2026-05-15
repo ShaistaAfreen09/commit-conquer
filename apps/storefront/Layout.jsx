@@ -42,16 +42,28 @@ function cartReducer(state, action) {
       return { ...state, items: state.items.filter((i) => `${i.id}__${i.variantId ?? "default"}` !== key) };
     }
     case "UPDATE_QTY": {
-      const key = `${action.payload.id}__${action.payload.variantId ?? "default"}`;
-      if (action.payload.quantity <= 0)
-        return { ...state, items: state.items.filter((i) => `${i.id}__${i.variantId ?? "default"}` !== key) };
-      return {
-        ...state,
-        items: state.items.map((i) =>
-          `${i.id}__${i.variantId ?? "default"}` === key ? { ...i, quantity: action.payload.quantity } : i
-        ),
-      };
-    }
+  const key = `${action.payload.id}__${action.payload.variantId ?? "default"}`;
+
+  const safeQty = Math.max(
+    1,
+    Number(action.payload.quantity) || 1
+  );
+
+  return {
+    ...state,
+    items: state.items
+      .map((i) =>
+        `${i.id}__${i.variantId ?? "default"}` === key
+          ? { ...i, quantity: safeQty }
+          : i
+      )
+      .filter(
+        (i) =>
+          Number(i.quantity) > 0 &&
+          !Number.isNaN(Number(i.quantity))
+      ),
+  };
+}
     case "CLEAR":
       return { ...state, items: [] };
     case "TOGGLE_CART":

@@ -62,12 +62,35 @@ function cartReducer(state, action) {
 }
 
 function CartProvider({ children }) {
-  const [state, dispatch] = useReducer(cartReducer, { items: [], isOpen: false });
+  const [state, dispatch] = useReducer(cartReducer, {
+    items: [],
+    isOpen: false,
+  });
+
+  const validItems = state.items.filter(
+    (i) =>
+      i &&
+      Number(i.quantity) > 0 &&
+      !Number.isNaN(Number(i.quantity)) &&
+      !Number.isNaN(Number(i.price)) &&
+      Number(i.price) >= 0
+  );
+
   const derived = {
-    ...state,
-    count: state.items.reduce((n, i) => n + i.quantity, 0),
-    total: state.items.reduce((s, i) => s + i.price * i.quantity, 0),
-  };
+  ...state,
+  items: validItems,
+
+  count: validItems.reduce(
+    (sum, i) => sum + Number(i.quantity || 0),
+    0
+  ),
+
+  total: validItems.reduce(
+    (sum, i) =>
+      sum + Number(i.price || 0) * Number(i.quantity || 0),
+    0
+  ),
+};
   return (
     <CartStateCtx.Provider value={derived}>
       <CartDispatchCtx.Provider value={dispatch}>
